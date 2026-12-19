@@ -1094,7 +1094,7 @@
               </div>
             </div>
 
-            <div id="heroFeaturedMount"></div>
+            <div id="heroFeaturedMount" style="touch-action: pan-y; user-select: none;"></div>
           </div>
         </div>
       </div>
@@ -4221,7 +4221,7 @@
       if (!phone) return;
 
       mount.innerHTML = `
-        <div onclick="openPhoneModal('${escAttr(phone.id)}')" class="cursor-pointer group space-y-4">
+        <div onclick="if(this.parentElement && this.parentElement.dataset.justSwiped==='1') return; openPhoneModal('${escAttr(phone.id)}')" class="cursor-pointer group space-y-4">
           <div class="photo-clean-stage h-[220px] sm:h-[245px] rounded-2xl border border-slate-200/80 shadow-inner transition-transform duration-300 group-hover:scale-[1.01]">
             ${renderCleanImageSlot(phone.images[0], phone.name, 'w-full h-full object-contain p-5', { width: 520, priority: true })}
           </div>
@@ -5747,6 +5747,30 @@
           }
         });
       }, { passive: true });
+
+      const heroMount = document.getElementById('heroFeaturedMount');
+      if (heroMount) {
+        let heroTouchX = 0;
+        let heroTouchY = 0;
+        heroMount.addEventListener('touchstart', e => {
+          if (e.touches.length !== 1) return;
+          heroTouchX = e.touches[0].clientX;
+          heroTouchY = e.touches[0].clientY;
+        }, { passive: true });
+        heroMount.addEventListener('touchend', e => {
+          if (!heroTouchX || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - heroTouchX;
+          const dy = e.changedTouches[0].clientY - heroTouchY;
+          heroTouchX = 0;
+          heroTouchY = 0;
+          if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            heroMount.dataset.justSwiped = '1';
+            setTimeout(() => { heroMount.dataset.justSwiped = '0'; }, 340);
+            if (dx < 0) nextHeroPhone();
+            else prevHeroPhone();
+          }
+        }, { passive: true });
+      }
 
       const modalBody = document.getElementById('phoneModalBody');
       if (modalBody) {
